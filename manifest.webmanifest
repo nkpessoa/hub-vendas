@@ -2,6 +2,7 @@
   "name": "Hub Vendas · Grupo Revalle",
   "short_name": "Hub Vendas",
   "description": "Acompanhamento diário, Planificador e Pendências dos PDVs do Grupo Revalle.",
+  "id": "/hub-vendas/",
   "lang": "pt-BR",
   "start_url": "./",
   "scope": "./",

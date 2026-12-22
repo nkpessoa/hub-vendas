@@ -34,17 +34,30 @@ body{font:15px/1.4 Arimo,Arial,sans-serif;color:#fff}
 <!-- App do Hub Vendas: abre o link do Hub (Apps Script) em tela cheia. Sem dados aqui: login e dados continuam no Hub. -->
 <iframe id="app" title="Hub Vendas" allow="geolocation *; camera *; clipboard-write *; fullscreen *" referrerpolicy="no-referrer-when-downgrade"></iframe>
 <div id="abre" role="status" aria-live="polite"><img src="icons/icon-192.png" alt=""><b>Hub Vendas</b><div class="bar"><i></i></div><small id="msg">Abrindo…</small></div>
-<div id="off" role="alert"><button type="button" id="tenta">Tentar de novo</button>Sem internet. O Hub precisa de conexão para abrir.</div>
+<div id="off" role="alert"><button type="button" id="tenta">Tentar de novo</button><span id="offTxt">Sem internet. O Hub precisa de conexão para abrir.</span></div>
 <script>
 (function(){
   var HUB='https://script.google.com/macros/s/AKfycbyPV3QEjLkmmqD9Ib17C_eO7qXHlzhWgCNB2JWUe8RMyhfVZ98dXzr8KGdXZ648CgUj2w/exec';
   var app=document.getElementById('app'), abre=document.getElementById('abre'), off=document.getElementById('off'), msg=document.getElementById('msg');
-  var t=setTimeout(function(){ msg.textContent='Está demorando… confira a internet.'; },15000);
-  function carrega(){ off.style.display='none'; if(!navigator.onLine){ off.style.display='block'; msg.textContent='Sem internet.'; return; } app.src=HUB; }
-  app.addEventListener('load',function(){ if(!app.src)return; clearTimeout(t); abre.classList.add('some'); });
-  document.getElementById('tenta').onclick=function(){ app.removeAttribute('src'); carrega(); };
-  addEventListener('online',function(){ if(!app.getAttribute('src'))carrega(); off.style.display='none'; });
-  addEventListener('offline',function(){ off.style.display='block'; });
+  var offTxt=document.getElementById('offTxt'), relogio=null, abriu=false;
+  /* O navegador não conta à página se o Hub falhou ao abrir. Por isso: (1) confere se o Google responde; (2) o Hub v2.0
+     manda um aviso quando abre. Só depois de receber esse aviso uma vez neste aparelho é que a falta dele vira erro. */
+  function lembraAviso(v){ try{ if(v)localStorage.setItem('hub-avisa','1'); return localStorage.getItem('hub-avisa')==='1'; }catch(e){ return false; } }
+  /* o aviso fica embaixo e nunca tapa o Hub: um alarme falso não pode impedir ninguém de trabalhar */
+  function falha(txt,tapa){ clearTimeout(relogio); abre.classList.toggle('some',!tapa); msg.textContent=txt; offTxt.textContent=txt; off.style.display='block'; }
+  function pronto(){ abriu=true; clearTimeout(relogio); abre.classList.add('some'); off.style.display='none'; }
+  function carrega(){
+    abriu=false; clearTimeout(relogio); off.style.display='none'; abre.classList.remove('some'); msg.textContent='Abrindo…';
+    if(!navigator.onLine){ falha('Sem internet. O Hub precisa de conexão para abrir.',true); return; }
+    fetch('https://www.gstatic.com/generate_204',{mode:'no-cors',cache:'no-store'}).catch(function(){ if(!abriu)falha('O Google não respondeu. Confira a internet e tente de novo.'); });
+    app.src=HUB;
+    relogio=setTimeout(function(){ if(abriu)return; msg.textContent='Está demorando… confira a internet.'; relogio=setTimeout(function(){ if(!abriu)falha('O Hub não abriu. Confira a internet e tente de novo.'); },20000); },15000);
+  }
+  addEventListener('message',function(e){ if(e.data&&e.data.revalle==='hub-ok'&&/\.googleusercontent\.com$/.test(new URL(e.origin).hostname)){ lembraAviso(true); pronto(); } });
+  app.addEventListener('load',function(){ if(app.getAttribute('src')&&!lembraAviso()){ if(off.style.display!=='block')pronto(); else abre.classList.add('some'); } });
+  document.getElementById('tenta').onclick=function(){ app.removeAttribute('src'); setTimeout(carrega,50); };
+  addEventListener('online',function(){ if(!abriu)carrega(); else off.style.display='none'; });
+  addEventListener('offline',function(){ offTxt.textContent='Sem internet. O que já abriu continua na tela.'; off.style.display='block'; });
   carrega();
   if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(function(){});
 })();
