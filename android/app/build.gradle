@@ -1,0 +1,45 @@
+plugins {
+    id 'com.android.application'
+}
+
+// Versao: o numero da montagem no GitHub Actions (1, 2, 3...). Cada APK novo atualiza o anterior.
+def numero = (System.getenv('VERSION_CODE') ?: '1') as int
+
+android {
+    namespace 'br.com.revalle.hubvendas'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId 'br.com.revalle.hubvendas'
+        minSdk 21
+        targetSdk 34
+        versionCode numero
+        versionName "1.0.${numero}"
+    }
+
+    signingConfigs {
+        release {
+            // A chave vem dos segredos do GitHub (KEYSTORE_B64 / KEYSTORE_PASS); nunca fica no repositorio.
+            storeFile file(System.getenv('KS_PATH') ?: 'sem-chave.jks')
+            storePassword System.getenv('KS_PASS')
+            keyAlias 'hubvendas'
+            keyPassword System.getenv('KS_PASS')
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.release
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.5.0'
+}

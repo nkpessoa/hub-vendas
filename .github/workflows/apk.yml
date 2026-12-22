@@ -1,0 +1,64 @@
+name: Montar APK Hub Vendas
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'android/**'
+      - '.github/workflows/apk.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Conferir segredos da chave
+        env:
+          KS_B64: ${{ secrets.KEYSTORE_B64 }}
+          KS_PASS: ${{ secrets.KEYSTORE_PASS }}
+        run: |
+          if [ -z "$KS_B64" ] || [ -z "$KS_PASS" ]; then
+            echo "::error::Faltam os segredos KEYSTORE_B64 e/ou KEYSTORE_PASS (Settings > Secrets and variables > Actions)."
+            exit 1
+          fi
+          echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/hub-vendas.jks"
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+
+      - name: Montar o APK assinado
+        env:
+          KS_PATH: ${{ runner.temp }}/hub-vendas.jks
+          KS_PASS: ${{ secrets.KEYSTORE_PASS }}
+          VERSION_CODE: ${{ github.run_number }}
+        run: |
+          gradle -p android assembleRelease --no-daemon
+          cp android/app/build/outputs/apk/release/app-release.apk HubVendas.apk
+          rm -f "$RUNNER_TEMP/hub-vendas.jks"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: HubVendas-${{ github.run_number }}
+          path: HubVendas.apk
+
+      - name: Publicar para download
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: apk-${{ github.run_number }}
+          name: Hub Vendas 1.0.${{ github.run_number }}
+          body: |
+            APK do Hub Vendas (Android). Baixe o HubVendas.apk e instale.
+            Link fixo da versao mais nova: https://github.com/nkpessoa/hub-vendas/releases/latest/download/HubVendas.apk
+          files: HubVendas.apk
+          make_latest: true
