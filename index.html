@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Hub Vendas · Grupo Revalle</title>
+<meta name="theme-color" content="#0038B5">
+<meta name="description" content="Hub Vendas do Grupo Revalle: acompanhamento diário, Planificador e Pendências dos PDVs.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Hub Vendas">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<style>
+html,body{margin:0;height:100%;background:#0038B5;overflow:hidden}
+body{font:15px/1.4 Arimo,Arial,sans-serif;color:#fff}
+#app{position:fixed;inset:0;width:100%;height:100%;border:0;background:#f5f7fb;padding-top:env(safe-area-inset-top)}
+#abre{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:#0038B5;transition:opacity .3s}
+#abre.some{opacity:0;pointer-events:none}
+#abre img{width:120px;height:120px;border-radius:24px}
+#abre b{font-size:18px}
+#abre small{opacity:.85;max-width:280px;text-align:center}
+.bar{width:160px;height:4px;border-radius:2px;background:rgba(255,255,255,.25);overflow:hidden}
+.bar i{display:block;width:40%;height:100%;background:#E4C461;animation:vai 1.2s ease-in-out infinite}
+@keyframes vai{0%{transform:translateX(-100%)}100%{transform:translateX(250%)}}
+@media (prefers-reduced-motion:reduce){.bar i{animation:none;width:100%}}
+#off{display:none;position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));background:#253876;color:#fff;border-radius:12px;padding:12px 14px;box-shadow:0 6px 20px rgba(0,0,0,.25)}
+#off button{float:right;margin-left:10px;background:#E4C461;color:#253876;border:0;border-radius:8px;padding:6px 12px;font:inherit;font-weight:700}
+</style>
+</head>
+<body>
+<!-- App do Hub Vendas: abre o link do Hub (Apps Script) em tela cheia. Sem dados aqui: login e dados continuam no Hub. -->
+<iframe id="app" title="Hub Vendas" allow="geolocation *; camera *; clipboard-write *; fullscreen *" referrerpolicy="no-referrer-when-downgrade"></iframe>
+<div id="abre" role="status" aria-live="polite"><img src="icons/icon-192.png" alt=""><b>Hub Vendas</b><div class="bar"><i></i></div><small id="msg">Abrindo…</small></div>
+<div id="off" role="alert"><button type="button" id="tenta">Tentar de novo</button>Sem internet. O Hub precisa de conexão para abrir.</div>
+<script>
+(function(){
+  var HUB='https://script.google.com/macros/s/AKfycbyPV3QEjLkmmqD9Ib17C_eO7qXHlzhWgCNB2JWUe8RMyhfVZ98dXzr8KGdXZ648CgUj2w/exec';
+  var app=document.getElementById('app'), abre=document.getElementById('abre'), off=document.getElementById('off'), msg=document.getElementById('msg');
+  var t=setTimeout(function(){ msg.textContent='Está demorando… confira a internet.'; },15000);
+  function carrega(){ off.style.display='none'; if(!navigator.onLine){ off.style.display='block'; msg.textContent='Sem internet.'; return; } app.src=HUB; }
+  app.addEventListener('load',function(){ if(!app.src)return; clearTimeout(t); abre.classList.add('some'); });
+  document.getElementById('tenta').onclick=function(){ app.removeAttribute('src'); carrega(); };
+  addEventListener('online',function(){ if(!app.getAttribute('src'))carrega(); off.style.display='none'; });
+  addEventListener('offline',function(){ off.style.display='block'; });
+  carrega();
+  if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(function(){});
+})();
+</script>
+</body>
+</html>
